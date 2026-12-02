@@ -1,7 +1,7 @@
 {
   "name": "glassray",
-  "version": "0.3.3",
-  "description": "Set up tracing, investigate traces, create and calibrate Glassray evaluators, and test fixes with your coding agent.",
+  "version": "0.3.4",
+  "description": "Set up tracing, investigate traces, create and calibrate Glassray evaluators, test fixes and write their pull requests with your coding agent.",
   "author": {
     "name": "Glassray"
   },

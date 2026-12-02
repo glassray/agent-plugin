@@ -1,7 +1,7 @@
 # Glassray agent plugin
 
-Set up tracing, investigate traces, create and calibrate custom evaluators, and test fixes with [Glassray](https://glassray.ai).
-The plugin bundles five [Agent Skills](https://agentskills.io) and connects your coding agent to your Glassray workspace over MCP.
+Set up tracing, investigate traces, create and calibrate custom evaluators, test fixes and write their pull requests with [Glassray](https://glassray.ai).
+The plugin bundles six [Agent Skills](https://agentskills.io) and connects your coding agent to your Glassray workspace over MCP.
 
 ## Skills included
 
@@ -10,6 +10,7 @@ The plugin bundles five [Agent Skills](https://agentskills.io) and connects your
 - **Create an evaluator.** Use evidence from traces to draft and test an evaluator for an issue. [Creation skill](plugins/glassray/skills/glassray-create-evaluator/SKILL.md)
 - **Calibrate an evaluator.** Test the draft on sampled traces, resolve edge cases, and check how consistently it behaves. [Calibration skill](plugins/glassray/skills/glassray-calibrate-evaluator/SKILL.md)
 - **Test a fix.** Replay stored traces through your code at production's commit and at the fix, judge both with the issue's evaluator, and record the result. [Fix-testing skill](plugins/glassray/skills/glassray-test-fix/SKILL.md)
+- **Write the pull request for a fix.** Describe a tested fix so the people who review and release it can decide from the description: the rate today, what the change does, what it costs, the results and the rollout. [Pull request skill](plugins/glassray/skills/glassray-write-fix-pr/SKILL.md)
 
 ## Install the plugin
 
