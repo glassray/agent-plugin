@@ -1,6 +1,6 @@
 ---
 name: glassray-investigate-traces
-description: Investigate recent Glassray traces locally when someone wants to explore agent behavior, look for potential issues in a flow or customer’s cases, or check a suspicion before deciding whether to create an issue and evaluator.
+description: "Investigate an AI agent's traces in Glassray: find out what went wrong for a customer, company, account or user (for example one that churned or complained), look for potential issues in a flow, explore agent behavior, or check a suspicion before deciding whether to create an issue and evaluator. Use it when the request is to look into traces for problems, including when it names the Glassray MCP server or its tools and not this skill. It is not for a quick lookup or count, nor for building, calibrating or testing an evaluator, which have their own skills."
 ---
 
 # Investigate traces with the customer
@@ -35,4 +35,4 @@ A first example is a lead. Use the host's question input when available to let t
 
 If the customer wants more evidence, inspect a few other independent cases where the same behavior could occur. Include a case where the agent preserved the relevant detail if one is available. Report how many cases you inspected, which support the lead, and what remains uncertain. If the lead does not hold up, say so. If the customer discards it, move on without creating an issue.
 
-Let the customer select which findings to turn into Glassray issues. Check existing issues first, so a matching issue can be reused. For each new issue they select, call `create_deviations` with its representative `trace_id`, a short label, and the supporting evidence. Return the issue reference. When they want an evaluator, hand the reference, scope, evidence IDs and any close passing case to `glassray-create-evaluator`; use `glassray-calibrate-evaluator` once the draft is ready.
+Let the customer select which findings to turn into Glassray issues. Check existing issues first, so a matching issue can be reused. For each new issue they select, call `create_issues` with its representative `trace_id`, a short label, and the supporting evidence. Return the issue reference. When they want an evaluator, hand the reference, scope, evidence IDs and any close passing case to `glassray-create-evaluator`; use `glassray-calibrate-evaluator` once the draft is ready.
