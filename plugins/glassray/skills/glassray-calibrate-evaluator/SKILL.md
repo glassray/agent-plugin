@@ -5,7 +5,7 @@ description: Start or resume Glassray evaluator calibration. Use to check a draf
 
 # Calibrate a Glassray evaluator
 
-Calibration challenges the rule, records the user's decisions about ambiguous cases, and checks repeatability. Use an experiment with independently labelled traces when the goal is measuring accuracy, recall or specificity.
+Calibration challenges the rule, records the user's decisions about ambiguous cases, and checks repeatability. This skill covers that kind, the agentic calibration. When the goal is measuring accuracy, recall or specificity, that is an annotated calibration: the version is scored against a reference version on traces people label independently. Start one with `start_calibration` and `type: "annotated"`, run its rounds with `start_annotated_round`, and ask the user who reviews each round before you start it; never choose the reviewers for them.
 
 Keep evaluator working files uncommitted. If the runner needs a model API key, read it from the environment.
 
