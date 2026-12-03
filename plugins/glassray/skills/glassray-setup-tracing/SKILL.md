@@ -17,14 +17,15 @@ proves they arrived. There are three ways in, and the repo decides which (§3):
   through the OTel SDK, an agent framework, a GenAI instrumentation library, or a Collector -
   points its exporter at one endpoint. No Glassray library is required.
 - **The Glassray SDK** (`@glassray/tracing`, TypeScript / JavaScript) for an agent with no
-  tracing yet: one wrapper around the agent's entrypoint, no OTel setup.
+  tracing yet: one wrapper around each task (request, job or chat turn), no OTel setup.
 - **Connecting a tool that already holds the traces** (Langfuse, LangSmith, PostHog, Better
   Stack): Glassray pulls them, with no code change.
 
 What the spans should contain beyond Glassray's tags (one trace per task, every tool's output,
 RAG chunks, failures, versions, redaction) is the `good-agent-tracing` skill. Load it when you
 add spans the repo doesn't have yet, or when the person asks for better traces, not just for
-traces in Glassray.
+traces in Glassray. Without the plugin, read it with the MCP server's `get_skill`, or from
+https://github.com/glassray/good-agent-tracing.
 
 ## 1 · Ground rules
 
@@ -108,7 +109,8 @@ never read them from a `.env` to send anywhere.
    nothing and returns `connect_url`, a page in Glassray with that tool's form open and those
    fields filled in. `left_out` says what it could not fill in: only a provider's cloud regions
    go in a link, so the person types a self-hosted host themselves.
-3. **Open it and print it.** Run `open <url>` (macOS) or `xdg-open <url>` (Linux) and also put
+3. **Open it and print it.** Run `open "<url>"` (macOS) or `xdg-open "<url>"` (Linux), quoted
+   because the link has `&` in it, and also put
    the link in your reply: on a remote or SSH session the browser is on another machine. The
    person enters the keys, presses **Test connection**, and saves. Without the MCP server, send
    them to the tool's tile under Settings → Sources instead.

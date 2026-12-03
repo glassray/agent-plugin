@@ -83,7 +83,8 @@ Each item is something a trace needs, with the reason in one or two lines.
    used them, not a label like `prompt v6`. Add `app.prompt_hash` (first 12 characters of a
    SHA-256) so traces can be grouped by exact instructions.
 8. **Every tool call's input and output**: web search, database query, page read, MCP tool,
-   API call, each its own span with `input.value` and `output.value`. The output is what most
+   API call, each its own span with `input.value` and `output.value`, marked as a tool with
+   `gen_ai.operation.name = execute_tool` and `gen_ai.tool.name`. The output is what most
    traces skip and what decides the diagnosis: a search that never found the rule and an agent
    that ignored it look the same without it.
 9. **For RAG**: the query the retriever actually ran (with rewrites), every chunk returned in
@@ -128,7 +129,7 @@ Each item is something a trace needs, with the reason in one or two lines.
 14. **Cut repetition, not evidence.** Most size is the same content again and again (the same
     system prompt on every call, the same document in several steps). Record it once with a
     hash, but only if the backend can show the full content from the reference. Cap only the
-    rare enormous field and set `<attribute>.truncated = true`. Keep export batches small
+    rare enormous field and set `<attribute>.truncated = true` on it. Keep export batches small
     (32 spans, not the default 512) once spans carry full documents.
 15. **Tracing never breaks the agent.** Tracing code (serialising, hashing) is wrapped so
     errors are logged and dropped. `BatchSpanProcessor` with an export timeout, never
@@ -244,7 +245,8 @@ def set_content(span, key, value):
         text = value if isinstance(value, str) else json.dumps(value, default=str)
         for pattern, placeholder in _PATTERNS:
             text = pattern.sub(placeholder, text)
-        span.set_attribute(f"{key}.truncated", len(text) > MAX_CHARS)
+        if len(text) > MAX_CHARS:                   # only when cut: a root scalar is also a filter
+            span.set_attribute(f"{key}.truncated", True)
         span.set_attribute(key, text[:MAX_CHARS])
     except Exception:
         log.warning("tracing: could not record %s", key, exc_info=True)
@@ -261,7 +263,9 @@ def task_span(name, *, session_id, request, **ids):
 
 def traced_tool(name, fn, **kwargs):
     """A tool call with its input, its full output, and explicit empty or failed results."""
-    with tracer.start_as_current_span(name) as span:
+    with tracer.start_as_current_span(name, attributes={
+        "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name,
+    }) as span:
         set_content(span, "input.value", kwargs)
         try:
             result = fn(**kwargs)
@@ -294,7 +298,7 @@ const setContent = (span: Span, key: string, value: unknown) => {
     const text = (typeof value === "string" ? value : JSON.stringify(value))
       .replace(/\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, "[secret]")
       .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]");
-    span.setAttribute(`${key}.truncated`, text.length > 1_000_000);
+    if (text.length > 1_000_000) span.setAttribute(`${key}.truncated`, true); // only when cut
     span.setAttribute(key, text.slice(0, 1_000_000));
   } catch (err) {
     console.warn(`tracing: could not record ${key}`, err);
@@ -303,20 +307,24 @@ const setContent = (span: Span, key: string, value: unknown) => {
 
 /** A tool call with its input, its full output, and explicit empty or failed results. */
 export const tracedTool = <T>(name: string, input: unknown, fn: () => Promise<T>) =>
-  tracer.startActiveSpan(name, async (span) => {
-    setContent(span, "input.value", input);
-    try {
-      const result = await fn();
-      setContent(span, "output.value", result ?? []);
-      return result;
-    } catch (err) {
-      span.setStatus({ code: SpanStatusCode.ERROR, message: String(err) });
-      span.recordException(err as Error);
-      throw err;
-    } finally {
-      span.end();
-    }
-  });
+  tracer.startActiveSpan(
+    name,
+    { attributes: { "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name } },
+    async (span) => {
+      setContent(span, "input.value", input);
+      try {
+        const result = await fn();
+        setContent(span, "output.value", result ?? []);
+        return result;
+      } catch (err) {
+        span.setStatus({ code: SpanStatusCode.ERROR, message: String(err) });
+        span.recordException(err as Error);
+        throw err;
+      } finally {
+        span.end();
+      }
+    },
+  );
 
 /** One trace per task: the root span carries the request, the ids and the answer. */
 export const handleQuestion = (sessionId: string, question: string) =>
