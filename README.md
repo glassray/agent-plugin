@@ -54,7 +54,7 @@ claude plugin install glassray-tracing@glassray-skills
 
 You can also give your agent the [setup skill as a single file](https://glassray.ai/SKILL.md).
 
-If you installed the earlier standalone `glassray-otel` plugin, uninstall it and install `glassray-tracing`.
+If you installed the earlier standalone `glassray-otel` plugin, run `claude plugin uninstall glassray-otel@glassray-skills`, then install `glassray-tracing` as above.
 
 ## Contributing
 

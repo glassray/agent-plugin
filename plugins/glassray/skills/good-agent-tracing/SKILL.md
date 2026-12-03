@@ -75,10 +75,13 @@ Each item is something a trace needs, with the reason in one or two lines.
 **What to record**
 
 6. **Each model call** as its own span: the full prompt as sent (after templates are filled,
-   search results added and context cut), the full response, the model and the token counts:
-   `gen_ai.request.model`, `gen_ai.response.model`, `gen_ai.usage.input_tokens`,
-   `gen_ai.usage.output_tokens`, and `gen_ai.usage.cache_read_input_tokens` where the provider
-   reports caching. The prompt in code isn't the prompt the model gets.
+   search results added and context cut), the full response, the model and the token counts.
+   Use the OpenTelemetry GenAI attributes so backends mark the span as a model call and price
+   it: `gen_ai.operation.name = chat`, `gen_ai.provider.name`, `gen_ai.request.model`,
+   `gen_ai.response.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`,
+   `gen_ai.usage.cache_read_input_tokens` where the provider reports caching, and the prompt
+   and response as JSON in `gen_ai.input.messages` / `gen_ai.output.messages`. The prompt in
+   code isn't the prompt the model gets.
 7. **The instructions as text**: the system prompt and any rules or policy on the span that
    used them, not a label like `prompt v6`. Add `app.prompt_hash` (first 12 characters of a
    SHA-256) so traces can be grouped by exact instructions.
@@ -219,10 +222,8 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.trace import Status, StatusCode
 
-provider = TracerProvider(resource=Resource.create({
-    "service.name": "travel-assistant",
-    "service.version": os.environ.get("APP_VERSION", "unknown"),   # the commit, set by CI
-}))
+# service.version comes from OTEL_RESOURCE_ATTRIBUTES (item 12): an explicit value here would win over it.
+provider = TracerProvider(resource=Resource.create({"service.name": "travel-assistant"}))
 provider.add_span_processor(BatchSpanProcessor(
     OTLPSpanExporter(timeout=30),        # endpoint and headers from OTEL_EXPORTER_OTLP_* env vars
     max_export_batch_size=32,
@@ -263,9 +264,9 @@ def task_span(name, *, session_id, request, **ids):
 
 def traced_tool(name, fn, **kwargs):
     """A tool call with its input, its full output, and explicit empty or failed results."""
-    with tracer.start_as_current_span(name, attributes={
+    with tracer.start_as_current_span(name, record_exception=False, attributes={
         "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name,
-    }) as span:
+    }) as span:                                     # the except below records the error once
         set_content(span, "input.value", kwargs)
         try:
             result = fn(**kwargs)
@@ -297,6 +298,7 @@ const setContent = (span: Span, key: string, value: unknown) => {
   try {
     const text = (typeof value === "string" ? value : JSON.stringify(value))
       .replace(/\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, "[secret]")
+      .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/g, "Bearer [secret]")
       .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]");
     if (text.length > 1_000_000) span.setAttribute(`${key}.truncated`, true); // only when cut
     span.setAttribute(key, text.slice(0, 1_000_000));
@@ -336,6 +338,9 @@ export const handleQuestion = (sessionId: string, question: string) =>
       setContent(root, "output.value", answer);
       root.setAttribute("app.decision", answer.decision);
       return answer;
+    } catch (err) {
+      root.setStatus({ code: SpanStatusCode.ERROR, message: String(err) });
+      throw err;
     } finally {
       root.end();
     }
