@@ -4,7 +4,7 @@ description: "Set up tracing for an AI agent and confirm that a test trace reach
 license: MIT
 metadata:
   author: glassray
-  version: "0.2.0"
+  version: "0.3.0"
   homepage: "https://glassray.ai/docs/otlp-ingestion"
 ---
 
@@ -57,11 +57,58 @@ Read the repo before writing anything. What you find decides the section:
 | A GenAI instrumentation library - OpenLLMetry, OpenInference, OpenLIT                    | Point its exporter at the endpoint                                               | §5      |
 | An OpenTelemetry Collector                                                               | Add an `otlphttp/glassray` exporter to its pipeline                              | §5      |
 | Deployed on Vercel                                                                       | A Trace Drain, or the env vars                                                   | §5      |
-| Langfuse / LangSmith / PostHog already tracing the agent                                 | Don't add OTel - connect it as a pull source (`connect_pull_source` / dashboard) | -       |
+| Langfuse / LangSmith / PostHog / Better Stack already tracing the agent                  | Ask the person which way: alongside, connect, or replace                         | §3.1    |
 | No tracing at all, TypeScript / JavaScript                                               | `@glassray/tracing` is faster: https://glassray.ai/docs/sdk-quickstart           | -       |
 | No tracing at all, any other language                                                    | The stock OTel SDK, configured as in §4                                          | §4      |
 
-Whatever the path, §6 (tags) and §8 (verify) are not optional.
+A repo can match two rows: Langfuse, for one, often runs on the repo's own OTel provider.
+Then the existing-tool row wins: ask first (§3.1). Whatever the path, §6 (tags) and §8 (verify)
+are not optional.
+
+### 3.1 · The repo already sends traces to another tool
+
+Don't pick for the person. Say in plain words what you found (which tool, where it is set up,
+and what else owns tracing, such as Sentry), then offer three ways, recommend one, and wait:
+
+1. **Add Glassray alongside it.** One more exporter on the provider the tool already uses (§4);
+   the tool keeps working. Live traces, no history, needs a deploy. Recommend this when the
+   tool's spans go through an OTel provider in this repo. If another library owns the global
+   provider (Sentry often does in production), only spans that go through the provider you add
+   to reach Glassray: say which ones will.
+2. **Connect the tool.** No code change: Glassray reads the traces from the tool (§3.2).
+   Recent history arrives within minutes, then new traces about every 5 minutes. It depends on
+   the tool staying in place and its keys staying valid. Recommend this when the tool is not
+   on OTel in this repo (LangSmith's `traceable`, PostHog's LLM analytics).
+3. **Replace it.** Remove the tool and set up Glassray in its place. Only when the person asks
+   to drop the tool.
+
+### 3.2 · Connect an existing tool
+
+The person types the tool's keys into Glassray themselves; you never ask for them in chat and
+never read them from a `.env` to send anywhere.
+
+1. **Find the settings that are not secret** in the repo's config: the tool's host (for example
+   `LANGFUSE_BASE_URL`, `LANGSMITH_ENDPOINT`, `POSTHOG_HOST`) and its project (LangSmith project
+   name, PostHog project id, Better Stack source table). Each environment usually has its own
+   keys and project: ask which one to connect.
+2. **Get the connect link:** call `connect_pull_source` with `provider` and those fields
+   (`host_url`, `project_name` / `project_id` / `source_table`) and **no keys**. It saves
+   nothing and returns `connect_url`, a page in Glassray with that tool's form open and those
+   fields filled in. `left_out` says what it could not fill in: only a provider's cloud regions
+   go in a link, so the person types a self-hosted host themselves.
+3. **Open it and print it.** Run `open <url>` (macOS) or `xdg-open <url>` (Linux) and also put
+   the link in your reply: on a remote or SSH session the browser is on another machine. The
+   person enters the keys, presses **Test connection**, and saves. Without the MCP server, send
+   them to the tool's tile under Settings → Sources instead.
+4. **Wait for the source:** poll `get_setup_status` until it lists the source, then until traces
+   arrive. The first sync brings in the history the person picked on the form (7 days by
+   default); if the tool has no traces in that window, run the agent once.
+5. **Check the tags (§6) on a pulled trace.** Glassray reads them from the tool's trace metadata
+   (`glassray.customer`, or `customer_id` / `tenantId`) and the user from the tool's user id
+   field. If they are missing, offer the small change on the tool's side that sets them:
+   https://glassray.ai/docs/sdk-metadata. No Glassray code goes in the repo.
+6. **Filters are optional and come last:** only some trace names, or certain customers, once
+   traces flow (https://glassray.ai/docs/traces).
 
 ## 4 · Point the exporter at Glassray
 
