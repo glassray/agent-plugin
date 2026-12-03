@@ -5,7 +5,7 @@ and has to work in both:
 
 1. **Installed as a directory** - `npx skills add glassray/agent-plugin`, or the Claude Code plugin
    marketplace (`.claude-plugin/marketplace.json`).
-2. **Fetched as one file** - `https://glassray.ai/SKILL.md` serves `plugins/glassray/skills/glassray-otel/SKILL.md`
+2. **Fetched as one file** - `https://glassray.ai/SKILL.md` serves `plugins/glassray/skills/glassray-setup-tracing/SKILL.md`
    verbatim to an agent that can only read a URL. (The Glassray monorepo vendors this repo as a
    git submodule to keep that copy identical.)
 
@@ -24,13 +24,16 @@ plugins/glassray/skills/<name>/SKILL.md canonical skills
 
 The skill folder name must match `name` in its frontmatter.
 
-The full plugin and the standalone tracing install both use
-`plugins/glassray/skills/glassray-otel/SKILL.md`.
+The full plugin and the standalone tracing install (`glassray-tracing`) both use
+`plugins/glassray/skills/glassray-setup-tracing/SKILL.md` and
+`plugins/glassray/skills/good-agent-tracing/SKILL.md`. The setup skill gets traces into
+Glassray; `good-agent-tracing` decides what the spans contain and works with any OTLP backend.
+Keep that split: Glassray's tags live in the setup skill, span structure in `good-agent-tracing`.
 
 ## Rules
 
 - **One skill per job, never per language or framework.** Route by what's found in the repo
-  inside the skill (see `glassray-otel` §3) and link the docs page for the specifics.
+  inside the skill (see `glassray-setup-tracing` §3) and link the docs page for the specifics.
 - **The description says _when_ to use the skill**, in the words a user would actually type.
   It is the only thing an agent sees before deciding to load the skill.
 - **Cite, don't copy.** Endpoints, attribute names, options and env vars must match the

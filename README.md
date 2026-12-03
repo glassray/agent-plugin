@@ -1,11 +1,12 @@
 # Glassray agent plugin
 
 Set up tracing, investigate traces, create and calibrate custom evaluators, test fixes and write their pull requests with [Glassray](https://glassray.ai).
-The plugin bundles six [Agent Skills](https://agentskills.io) and connects your coding agent to your Glassray workspace over MCP.
+The plugin bundles seven [Agent Skills](https://agentskills.io) and connects your coding agent to your Glassray workspace over MCP.
 
 ## Skills included
 
-- **Set up tracing.** Connect the tracing in your repo and verify that a test trace reaches Glassray. [Tracing skill](plugins/glassray/skills/glassray-otel/SKILL.md)
+- **Set up tracing.** Connect the tracing in your repo, the Glassray SDK or a tool that already holds your traces, and verify that a test trace reaches Glassray. [Setup skill](plugins/glassray/skills/glassray-setup-tracing/SKILL.md)
+- **Trace your agent well.** Add, audit or fix the spans your agent records, so a person or an LLM judge can see what it did and where it went wrong. Works with any OpenTelemetry backend. [Agent tracing skill](plugins/glassray/skills/good-agent-tracing/SKILL.md)
 - **Investigate traces.** Choose a flow, customer or behavior to explore, inspect cases locally, and turn selected findings into issues. [Investigation skill](plugins/glassray/skills/glassray-investigate-traces/SKILL.md)
 - **Create an evaluator.** Use evidence from traces to draft and test an evaluator for an issue. [Creation skill](plugins/glassray/skills/glassray-create-evaluator/SKILL.md)
 - **Calibrate an evaluator.** Test the draft on sampled traces, resolve edge cases, and check how consistently it behaves. [Calibration skill](plugins/glassray/skills/glassray-calibrate-evaluator/SKILL.md)
@@ -36,22 +37,24 @@ Try “Set up Glassray tracing for this repo.” If your traces are already flow
 
 ## Install tracing on its own
 
-The standalone install includes the tracing setup skill. Use it to send traces or troubleshoot an OpenTelemetry exporter. [OpenTelemetry setup guide](https://glassray.ai/docs/otlp-ingestion)
+The standalone install includes the two tracing skills: setup and agent tracing. Use it to send traces, add or improve your agent's spans, or troubleshoot an exporter. [OpenTelemetry setup guide](https://glassray.ai/docs/otlp-ingestion)
 
 Use the `skills` CLI with agents that support Agent Skills.
 
 ```bash
-npx skills add glassray/agent-plugin --skill glassray-otel
+npx skills add glassray/agent-plugin --skill glassray-setup-tracing --skill good-agent-tracing
 ```
 
 In Claude Code, you can also install it from the marketplace.
 
 ```bash
 claude plugin marketplace add glassray/agent-plugin
-claude plugin install glassray-otel@glassray-skills
+claude plugin install glassray-tracing@glassray-skills
 ```
 
-You can also give your agent the [tracing skill as a single file](https://glassray.ai/SKILL.md).
+You can also give your agent the [setup skill as a single file](https://glassray.ai/SKILL.md).
+
+If you installed the earlier standalone `glassray-otel` plugin, run `claude plugin uninstall glassray-otel@glassray-skills`, then install `glassray-tracing` as above.
 
 ## Contributing
 
