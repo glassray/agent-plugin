@@ -138,9 +138,10 @@ Each item is something a trace needs, with the reason in one or two lines.
     errors are logged and dropped. `BatchSpanProcessor` with an export timeout, never
     `SimpleSpanProcessor` in production.
 16. **Secrets and personal data removed before export**: keys, tokens and credentials, and
-    personal data not needed to grade the answer (emails, phone and account numbers), in one
-    place (a helper every content write goes through, or a span processor) with placeholders
-    such as `[email]` and `[secret]`. A field that can't be cleaned safely gets a description
+    personal data not needed to grade the answer (emails, phone and account numbers), from
+    content and from error messages alike (a stack trace or an exception's text can carry a
+    token or a request body), in one place (a helper every content write goes through, or a
+    span processor) with placeholders such as `[email]` and `[secret]`. A field that can't be cleaned safely gets a description
     and a hash instead of the content.
 
 ## 2 · How to work
@@ -240,12 +241,16 @@ _PATTERNS = [
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email]"),
 ]
 
+def redact(text):
+    """Secrets and emails out of any text bound for a span: content, error messages."""
+    for pattern, placeholder in _PATTERNS:
+        text = pattern.sub(placeholder, text)
+    return text
+
 def set_content(span, key, value):
     """Every content write goes through here: redacted, capped, flagged when cut. Never raises."""
     try:
-        text = value if isinstance(value, str) else json.dumps(value, default=str)
-        for pattern, placeholder in _PATTERNS:
-            text = pattern.sub(placeholder, text)
+        text = redact(value if isinstance(value, str) else json.dumps(value, default=str))
         if len(text) > MAX_CHARS:                   # only when cut: a root scalar is also a filter
             span.set_attribute(f"{key}.truncated", True)
         span.set_attribute(key, text[:MAX_CHARS])
@@ -255,28 +260,38 @@ def set_content(span, key, value):
 @contextmanager
 def task_span(name, *, session_id, request, **ids):
     """One trace per task. Model and tool spans opened inside nest under it."""
-    with tracer.start_as_current_span(name) as span:
+    with tracer.start_as_current_span(
+        name, record_exception=False, set_status_on_exception=False,
+    ) as span:
         span.set_attribute("session.id", session_id)
         for k, v in ids.items():
             span.set_attribute(f"app.{k}", v)
         set_content(span, "input.value", request)
-        yield span
+        try:
+            yield span
+        except Exception as e:
+            span.set_status(Status(StatusCode.ERROR, redact(str(e))[:300]))
+            raise
 
 def traced_tool(name, fn, **kwargs):
     """A tool call with its input, its full output, and explicit empty or failed results."""
-    with tracer.start_as_current_span(name, record_exception=False, attributes={
-        "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name,
-    }) as span:                                     # the except below records the error once
+    # The except below records the error once, redacted: the span's own handling would add
+    # the raw exception text, so both of its defaults are off.
+    with tracer.start_as_current_span(
+        name, record_exception=False, set_status_on_exception=False,
+        attributes={"gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": name},
+    ) as span:
         set_content(span, "input.value", kwargs)
         try:
             result = fn(**kwargs)
         except Exception as e:
-            span.set_status(Status(StatusCode.ERROR, str(e)))
-            span.record_exception(e)
+            message = redact(str(e))[:300]            # error text can carry secrets too
+            span.set_status(Status(StatusCode.ERROR, message))
+            span.add_event("exception", {"exception.type": type(e).__name__, "exception.message": message})
             raise
         set_content(span, "output.value", result if result is not None else [])
         if isinstance(result, dict) and result.get("error"):   # a failure inside a 200
-            span.set_status(Status(StatusCode.ERROR, str(result["error"])[:300]))
+            span.set_status(Status(StatusCode.ERROR, redact(str(result["error"]))[:300]))
         return result
 
 with task_span("visa_question", session_id=conversation_id, request=user_message) as root:
@@ -293,13 +308,24 @@ import { SpanStatusCode, trace, type Span } from "@opentelemetry/api";
 
 const tracer = trace.getTracer("travel-assistant");
 
+/** Secrets and emails out of any text bound for a span: content, error messages. */
+const redact = (text: string) =>
+  text
+    .replace(/\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, "[secret]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/g, "Bearer [secret]")
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]");
+
+/** A failure as span status and one exception event, with its text redacted. */
+const recordFailure = (span: Span, err: unknown) => {
+  const message = redact(String(err instanceof Error ? err.message : err)).slice(0, 300);
+  span.setStatus({ code: SpanStatusCode.ERROR, message });
+  span.recordException({ name: err instanceof Error ? err.name : "Error", message });
+};
+
 /** Every content write goes through here: redacted and capped, never throws. */
 const setContent = (span: Span, key: string, value: unknown) => {
   try {
-    const text = (typeof value === "string" ? value : JSON.stringify(value))
-      .replace(/\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, "[secret]")
-      .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/g, "Bearer [secret]")
-      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[email]");
+    const text = redact(typeof value === "string" ? value : JSON.stringify(value));
     if (text.length > 1_000_000) span.setAttribute(`${key}.truncated`, true); // only when cut
     span.setAttribute(key, text.slice(0, 1_000_000));
   } catch (err) {
@@ -317,10 +343,11 @@ export const tracedTool = <T>(name: string, input: unknown, fn: () => Promise<T>
       try {
         const result = await fn();
         setContent(span, "output.value", result ?? []);
+        const error = (result as { error?: unknown } | null)?.error;
+        if (error) recordFailure(span, error); // a failure inside a 200
         return result;
       } catch (err) {
-        span.setStatus({ code: SpanStatusCode.ERROR, message: String(err) });
-        span.recordException(err as Error);
+        recordFailure(span, err);
         throw err;
       } finally {
         span.end();
@@ -339,7 +366,7 @@ export const handleQuestion = (sessionId: string, question: string) =>
       root.setAttribute("app.decision", answer.decision);
       return answer;
     } catch (err) {
-      root.setStatus({ code: SpanStatusCode.ERROR, message: String(err) });
+      recordFailure(root, err);
       throw err;
     } finally {
       root.end();
