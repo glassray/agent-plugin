@@ -1,20 +1,30 @@
 ---
-name: glassray-otel
-description: "Set up tracing for an AI agent and confirm that a test trace reaches Glassray. Use when asked to send traces to Glassray, connect an OpenTelemetry / OTLP exporter or Collector, set up tracing for the Vercel AI SDK, Strands Agents, Google ADK, Pydantic AI, OpenLLMetry, OpenInference, or OpenLIT, tag traces with glassray.customer / glassray.agent / glassray.flow, or troubleshoot traces that are missing."
+name: glassray-setup-tracing
+description: "Set up tracing for an AI agent and confirm that a test trace reaches Glassray. Use when asked to send traces to Glassray, install the Glassray SDK (@glassray/tracing), connect an OpenTelemetry / OTLP exporter or Collector, set up tracing for the Vercel AI SDK, Strands Agents, Google ADK, Pydantic AI, OpenLLMetry, OpenInference, or OpenLIT, connect traces already in Langfuse, LangSmith, PostHog or Better Stack, tag traces with glassray.customer / glassray.agent / glassray.flow, or troubleshoot traces that are missing."
 license: MIT
 metadata:
   author: glassray
-  version: "0.3.0"
+  version: "0.4.0"
   homepage: "https://glassray.ai/docs/otlp-ingestion"
 ---
 
-# Glassray over OpenTelemetry
+# Set up tracing for Glassray
 
-Glassray reads standard OpenTelemetry traces. If an app already emits OTel spans - through
-the OTel SDK, an agent framework, a GenAI instrumentation library, or a Collector - it can
-send them to Glassray by pointing its exporter at one endpoint. No Glassray library is
-required. This skill gets traces flowing from whatever is already there, tags them so the
-product can slice them, and proves they arrived.
+This skill gets an agent's traces into Glassray, tags them so the product can slice them, and
+proves they arrived. There are three ways in, and the repo decides which (§3):
+
+- **OpenTelemetry.** Glassray reads standard OTel traces. An app that already emits spans -
+  through the OTel SDK, an agent framework, a GenAI instrumentation library, or a Collector -
+  points its exporter at one endpoint. No Glassray library is required.
+- **The Glassray SDK** (`@glassray/tracing`, TypeScript / JavaScript) for an agent with no
+  tracing yet: one wrapper around the agent's entrypoint, no OTel setup.
+- **Connecting a tool that already holds the traces** (Langfuse, LangSmith, PostHog, Better
+  Stack): Glassray pulls them, with no code change.
+
+What the spans should contain beyond Glassray's tags (one trace per task, every tool's output,
+RAG chunks, failures, versions, redaction) is the `good-agent-tracing` skill. Load it when you
+add spans the repo doesn't have yet, or when the person asks for better traces, not just for
+traces in Glassray.
 
 ## 1 · Ground rules
 
@@ -26,6 +36,8 @@ product can slice them, and proves they arrived.
   OTel `OTEL_EXPORTER_OTLP_HEADERS` var); never in source or a committed file.
 - **Change the exporter, not the instrumentation.** Reuse the tracer provider, processors
   and instrumentations the repo already has. Add or repoint one exporter; don't rewire.
+  When spans have to be added (no tracing yet, or steps nobody records), follow
+  `good-agent-tracing` for what they carry.
 - **Don't invent.** Every endpoint, attribute and option below is checked against the
   shipped ingest code. Anything else: read the docs first (§10).
 
@@ -58,8 +70,8 @@ Read the repo before writing anything. What you find decides the section:
 | An OpenTelemetry Collector                                                               | Add an `otlphttp/glassray` exporter to its pipeline                              | §5      |
 | Deployed on Vercel                                                                       | A Trace Drain, or the env vars                                                   | §5      |
 | Langfuse / LangSmith / PostHog / Better Stack already tracing the agent                  | Ask the person which way: alongside, connect, or replace                         | §3.1    |
-| No tracing at all, TypeScript / JavaScript                                               | `@glassray/tracing` is faster: https://glassray.ai/docs/sdk-quickstart           | -       |
-| No tracing at all, any other language                                                    | The stock OTel SDK, configured as in §4                                          | §4      |
+| No tracing at all, TypeScript / JavaScript                                               | The Glassray SDK, `@glassray/tracing`                                            | §3.3    |
+| No tracing at all, any other language                                                    | The stock OTel SDK, configured as in §4, spans per `good-agent-tracing`          | §4      |
 
 A repo can match two rows: Langfuse, for one, often runs on the repo's own OTel provider.
 Then the existing-tool row wins: ask first (§3.1). Whatever the path, §6 (tags) and §8 (verify)
@@ -109,6 +121,48 @@ never read them from a `.env` to send anywhere.
    https://glassray.ai/docs/sdk-metadata. No Glassray code goes in the repo.
 6. **Filters are optional and come last:** only some trace names, or certain customers, once
    traces flow (https://glassray.ai/docs/traces).
+
+### 3.3 · The Glassray SDK (TypeScript / JavaScript, no tracing yet)
+
+`@glassray/tracing` has no runtime dependencies (Node 18 or later) and needs no OTel setup.
+It sends the same OTLP the endpoint in §2 takes, so §6 to §8 still apply. Prefer OTel (§4)
+when the repo already has a provider, so there is one tracing stack, not two.
+
+1. **Install** with the repo's package manager: `pnpm add @glassray/tracing` (or npm / yarn).
+2. **The key** comes from an OpenTelemetry source, as in §2, and goes in the environment as
+   `GLASSRAY_API_KEY`. `GLASSRAY_ENDPOINT` points the SDK at another instance (default
+   `https://app.glassray.ai`).
+3. **Wrap the task**, not the process: one `glassray.trace(...)` per request, job or chat
+   turn, with each model call in `t.llm` and each tool in `t.tool`:
+
+   ```ts
+   import { Glassray } from "@glassray/tracing";
+
+   const glassray = new Glassray({ agent: "support-agent", version: process.env.GIT_SHA });
+
+   const reply = await glassray.trace(
+     "handle-ticket",
+     { customer: ticket.customerId, userId: ticket.userId, sessionId: ticket.conversationId, flow: "refunds" },
+     async (t) => {
+       const docs = await t.tool("search-kb", () => searchKb(ticket.message));
+       return await t.llm("draft-reply", { model: "claude-sonnet-4-6", provider: "anthropic" }, () =>
+         anthropic.messages.create(request(ticket, docs)),
+       );
+     },
+   );
+   ```
+
+   Return the provider's full response from `t.llm` so the SDK reads the token usage, and
+   pass the provider's canonical model id so the cost can be priced. Per-trace metadata
+   (`customer`, `userId`, `sessionId`, `flow`, `attributes`) sets Glassray's tags (§6).
+4. **Flush on short-lived runtimes.** A trace is sent when its root settles, from a queue that
+   never holds the process open: a long-lived server needs nothing; Vercel needs
+   `waitUntil(glassray.flush())`, AWS Lambda `await glassray.flush()` before returning.
+5. **Privacy** is on by default for secret-shaped keys; `redact`, `GLASSRAY_HIDE_INPUTS` /
+   `GLASSRAY_HIDE_OUTPUTS` cover the rest (https://glassray.ai/docs/sdk-privacy).
+
+Options and the full API: https://glassray.ai/docs/sdk-instrumenting and
+https://glassray.ai/docs/sdk-configuration.
 
 ## 4 · Point the exporter at Glassray
 
@@ -238,6 +292,8 @@ otlp_headers={"Authorization": f"Bearer {key}"})`, or just `openlit.init()` with
 
 Tags drive every breakdown, filter and cost view; a missing one fails **silently** (the trace
 lands and looks fine, the dashboards quietly stop slicing). Treat this as part of wiring.
+This section is what Glassray reads. Which spans to create and what each records (tool
+outputs, RAG chunks, failures, versions) is in `good-agent-tracing`.
 
 | Attribute                                                 | Set on        | What it's for                                                                |
 | --------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------- |
@@ -355,6 +411,7 @@ follow https://glassray.ai/docs/mcp-server. Headless clients use an MCP key from
 ## 10 · Reading the docs
 
 - https://glassray.ai/docs/otlp-ingestion - the endpoint, per-language setup, what Glassray reads.
+- https://glassray.ai/docs/sdk-quickstart - the Glassray SDK; also sdk-reliability for serverless.
 - https://glassray.ai/docs/sdk-byo-otel - the full attribute list, usage and cost conventions.
 - https://glassray.ai/docs/vercel - Trace Drains and the AI SDK.
 - https://glassray.ai/docs/traces - sources, filters, and how pulled and pushed traces meet.

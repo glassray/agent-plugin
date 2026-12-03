@@ -5,7 +5,7 @@
     "url": "https://glassray.ai"
   },
   "metadata": {
-    "description": "Official Glassray plugin and tracing skill for Claude Code",
+    "description": "Official Glassray plugin and tracing skills for Claude Code",
     "version": "0.1.0"
   },
   "plugins": [
@@ -15,14 +15,27 @@
       "source": "./plugins/glassray"
     },
     {
-      "name": "glassray-otel",
-      "description": "Send an AI agent's traces to Glassray from an existing OpenTelemetry setup and confirm they land: point an OTel / OTLP exporter, the Vercel AI SDK, Strands Agents, Google ADK, Pydantic AI, OpenLLMetry, OpenInference, OpenLIT or an OTel Collector at Glassray, tag traces with glassray.customer / agent / flow, and debug traces that aren't arriving.",
+      "name": "glassray-tracing",
+      "description": "Send an AI agent's traces to Glassray and make them worth reading: set up the Glassray SDK, an OpenTelemetry / OTLP exporter, the Vercel AI SDK, Strands Agents, Google ADK, Pydantic AI, OpenLLMetry, OpenInference, OpenLIT or an OTel Collector, or connect Langfuse, LangSmith, PostHog or Better Stack; tag traces with glassray.customer / agent / flow; add, audit or fix the spans an agent records; and debug traces that aren't arriving.",
       "source": "./",
       "strict": false,
-      "skills": ["./plugins/glassray/skills/glassray-otel"],
+      "skills": [
+        "./plugins/glassray/skills/glassray-setup-tracing",
+        "./plugins/glassray/skills/good-agent-tracing"
+      ],
       "homepage": "https://glassray.ai/docs/otlp-ingestion",
       "license": "MIT",
-      "keywords": ["glassray", "opentelemetry", "otlp", "tracing", "observability", "llm", "agents", "evaluation", "mcp"]
+      "keywords": [
+        "glassray",
+        "opentelemetry",
+        "otlp",
+        "tracing",
+        "observability",
+        "llm",
+        "agents",
+        "evaluation",
+        "mcp"
+      ]
     }
   ]
 }
