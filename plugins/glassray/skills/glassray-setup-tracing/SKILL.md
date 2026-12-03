@@ -146,15 +146,19 @@ when the repo already has a provider, so there is one tracing stack, not two.
      "handle-ticket",
      { customer: ticket.customerId, userId: ticket.userId, sessionId: ticket.conversationId, flow: "refunds" },
      async (t) => {
-       const docs = await t.tool("search-kb", () => searchKb(ticket.message));
-       return await t.llm("draft-reply", { model: "claude-sonnet-4-6", provider: "anthropic" }, () =>
-         anthropic.messages.create(request(ticket, docs)),
+       t.setInput(ticket.message); // the trace can't see the callback's variables: pass inputs
+       const docs = await t.tool("search-kb", { input: ticket.message }, () => searchKb(ticket.message));
+       const req = request(ticket, docs);
+       return await t.llm("draft-reply", { model: "claude-sonnet-4-6", provider: "anthropic", input: req }, () =>
+         anthropic.messages.create(req),
        );
      },
    );
    ```
 
-   Return the provider's full response from `t.llm` so the SDK reads the token usage, and
+   The SDK can't see what a callback closes over, so pass each step's input: `t.setInput` on
+   the trace, `input` on `t.tool` and `t.llm`. Return the provider's full response from `t.llm`
+   so the SDK reads the token usage, and
    pass the provider's canonical model id so the cost can be priced. Per-trace metadata
    (`customer`, `userId`, `sessionId`, `flow`, `attributes`) sets Glassray's tags (§6).
 4. **Flush on short-lived runtimes.** A trace is sent when its root settles, from a queue that
