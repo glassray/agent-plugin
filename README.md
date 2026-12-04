@@ -22,7 +22,14 @@ claude plugin marketplace add glassray/agent-plugin
 claude plugin install glassray@glassray-skills
 ```
 
-Start a new session and use `/mcp` to sign in to Glassray.
+Then sign in to Glassray. Either way your browser opens:
+
+- **Let your agent do it.** Paste this into Claude Code on your own computer (not Claude Code on the web):
+  `npx @glassray/cli@latest setup`
+  Setup finds the plugin's connection, opens the sign-in page and tells you when you are connected.
+- **Do it yourself.** Start a new session, run `/mcp`, select `plugin:glassray:glassray` and sign in. `/mcp` is typed by you: an agent cannot run it.
+
+Setup needs Claude Code 2.1.186 or newer and says so if yours is older (`claude update`).
 
 ### Codex
 
