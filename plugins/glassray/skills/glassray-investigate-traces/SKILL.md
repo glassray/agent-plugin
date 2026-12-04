@@ -3,61 +3,72 @@ name: glassray-investigate-traces
 description: "Investigate an AI agent's traces in Glassray: find out what went wrong for a customer, company, account or user (for example one that churned or complained), look for potential issues in a flow, explore agent behavior, or check a suspicion before deciding whether to create an issue and evaluator. Use it when the request is to look into traces for problems, including when it names the Glassray MCP server or its tools and not this skill. It is not for a quick lookup or count, nor for building, calibrating or testing an evaluator, which have their own skills."
 ---
 
-# Investigate traces with the customer
+# Investigate traces with the person
 
-An investigation is a conversation with the person, not a report you hand over at the end. You read the traces; they decide where to look next and what to do with what you find. Work in short rounds: read a little, tell them what you saw in a few plain sentences, then ask what to do next. Every reply in an investigation ends with a question that offers next steps (see "End every reply with a choice"). The investigation ends when the person says so, not when you run out of things to read.
+An investigation answers two things: what happened, and what went wrong. Then every finding gets sorted in front of the person as already tracked or new, with the next step named. You lead. The person may be new to Glassray, may not be a developer, and does not know that an issue comes after an investigation and an evaluator after an issue. They should never be left with an interesting answer and no idea what to do with it.
 
-Start with the connected Glassray project and what the person wants to learn. Call `list_projects` to see which project this connection works in and why. If the person means another project, confirm it with them, then call `switch_project` with `project_for_chat` and carry its returned `glassray_project_id` on every project tool call in this chat. On an unpinned OAuth connection, also pass the default project's ID for writes and model calls when working in that project. If the tool only offers the old `project` argument, use a connection already scoped to the intended project. A connection pinned by its `X-Glassray-Project-Id` header, or one using an MCP key, cannot switch: say so and stop rather than work in the wrong project. If `list_projects` is not available, name the project you can see and ask the person to confirm it. If they already named a flow, company, behavior or example trace, use that starting point. For an open-ended request, help them choose a small set of cases worth reading.
+## How to write to the person
 
-## Choose what to look at
+Write like a colleague in chat: short, casual, everyday words. They read this between other work.
 
-If the person named a flow, start there. Otherwise use recent activity to shortlist flows. Read the expected behavior before proposing what to investigate.
+- **Keep every reply under about 150 words.** No headers, no tables, no list of options. Go longer only when they ask for more.
+- **Finding first, in one line.** Then at most three traces that show it, one line each: what the trace is, its ID, the step, and the words from it. Say how many you read ("3 of the 5 I opened"). Keep the rest for when they ask.
+- **One finding per reply.** Give the one that matters most. Name any others in a single line ("Also saw: two timeouts, a logging gap") and offer them later.
+- **Name it, then the ID.** An ID alone means nothing to them. Write "ISS-50, charges that don't add up", "the evaluator for ISS-50, charges that don't add up (ISS-50/E1)", "the annual review flow", "the 12 Nov test run, `trc_01…`". The bare ID is fine only after its name in the same reply.
+- **Short sentences, their words.** If you need a Glassray word, say what it means in a few words the first time (recipe: the written rule for what counts as the issue).
+- **Never claim without showing.** If you say something went wrong or matches an issue, the trace and its words are in that same reply. Never point at something you have not shown.
+- **Numbers come from a tool result you read in this session,** with what they count. If you did not count it, say it is not measured.
+- **Say what you know and what you are guessing,** in a few words. Leave out how you got there (timeouts, tools, downloads).
 
-- Use `list_flows` to understand the workflows. Use `group_traces` for counts in the window. A flow's total membership and the latest page of traces can each give a misleading picture of recent activity. If flows are empty, check for unassigned traces before offering tracing setup.
-- Read each shortlisted flow with `get_flow`. Its rules, code anchors and good/bad examples describe what the agent is expected to do. Use `get_spec` for relevant system-wide rules. Pick a rule whose conditions and outcome are visible in the traces. If rules are missing or appear to describe a different version, use the actual trace instructions and identify any expectation that needs confirmation.
-- With a few cases, show how one case followed or departed from a specific rule. In an established workspace, inspect linked issues and their evaluators before suggesting a new check. Read what an evaluator actually tests; a watched rule or a similar evaluator name alone does not establish coverage. If the person already named the question (a churned customer's complaint, a suspicion about one kind of report), skip the menu below and start reading, but still stop at the first lead and check in with them before reading everything.
-- Within a promising flow, look for a property that changes what you can learn: request type, document type, model version, or a tool the agent used. Discover keys with `list_attribute_keys`. To see actual values and counts together, use `group_traces` with `flow_id`, `since_hours`, `group_by: "attribute"` and `attribute_key`. For a company comparison, group by customer in the same window and resolve identifiers with `list_customers`.
-- Check both sides of a proposed comparison. If grouping times out, narrow the window or use `list_attribute_values` and verify returned values inside the flow with filtered `list_traces`. If counts come from a limited page, say “at least” when the page is full. Missing metadata is a reason to choose a different comparison; it is not evidence the behavior never occurred.
+A whole reply, for example:
 
-Offer two or three distinct **questions** the cases could answer. Lead with the one that gives the clearest evidence of expected versus actual behavior. For each choice, give its scope, window, case count if known, and one plain reason for choosing it. For instance, “Did the revisions make the edit the adviser asked for?” explains why someone might choose revision cases. Offer a company when the person cares about it or there is a useful within-company comparison. High volume alone says nothing about quality. Keep a broad recent sample as the fallback when the person wants to explore. Ask which direction they prefer and leave room for their own suspicion.
+> Step 3 of 5. The reports for this customer drop the pension figure the adviser gave. 3 of the 5 I opened show it.
+>
+> - A review from 2 Dec, `trc_01…A`, step `report.generate`: the input has "pension £184,000", the report has no pension line
+> - Another from 3 Dec, `trc_01…B`: same
+>
+> Glassray doesn't track this yet. Want me to create an issue for it? (Or I can read 5 more first.)
 
-## Read the cases locally
+## Show the path and lead
 
-Use `list_traces` to select IDs for the agreed window, flow and filters. It accepts `flow_id` alongside a customer or metadata filter. For a comparison, keep the time window and other filters comparable and record the number reviewed on each side. If a slice is empty, tell the person before looking elsewhere.
+As soon as this skill is loaded, before any other tool call, write the person a message (text they read, not a note to yourself) with the path in one line: "Plan: 1 find the traces, 2 read a few, 3 tell you what went wrong, 4 check if Glassray already tracks it, 5 pick the next step." Start each later reply with where you are ("Step 3 of 5.").
 
-Use the returned IDs to read the evidence. For local file inspection, use `get_trace_download_links` and keep the downloads outside repositories. Keep working files uncommitted, read any required keys from the environment, and keep signed URLs private. Do the reasoning in this session. Use “investigation” for exploring traces to find potential issues. Use “evaluation” for running an evaluator to check cases against a known issue.
+**End every reply with the one next step you recommend, as a question they can answer with yes.** Add at most one alternative in a few words; never a menu. Use the host's question input when it has one. When they ask a side question, answer it, then say where that leaves you and offer the next step again. The investigation ends when they say so.
 
-For a suspicion, follow the relevant step from its instructions and inputs through its action or final output. For exploration, look for specific departures from the requested behavior. Check whether similar cases show the same problem and look for a close case where the agent handled it correctly. A difference between companies or flows can reflect different instructions. If the expected behavior is unclear, show the evidence and ask what should have happened.
+Stay on their question. Anything else (a message to the customer, a post, a fix) is something you offer after the findings and do only on their yes. Use other connected tools such as Slack or mail to find which customer or complaint they mean, not to act.
 
-## Tell the person what you found
+## Sort every finding and name its next step
 
-Write for someone reading between other work, who should not need to ask for a simpler version. Lead with the answer in one or two plain sentences: what went wrong, and how sure you are. Then give each distinct finding in a few lines: what the agent should have done, what it did, how many of the cases you read show it, and one trace ID with its step. Use everyday words; if you must use a team or tool term, say what it means the first time. Keep the rest of the evidence (every trace ID, longer excerpts, side notes) for when the person asks, or for the issue and evaluator handoff. Leave out how you got there (timeouts, downloads, which tools you called) unless it changes what the person should believe.
+Before you sort a finding, find candidate issues with `list_issues` and read each one with `get_issue`. Its `recipe` is the line: what counts and what does not. A title is not enough. Until you have read the recipe, say it might be that issue and that you have not checked. Tell the person what you saw in the traces before you compare it with issues.
 
-Behind each finding, keep the applicable flow rule (its ID goes to the evaluator handoff), the expected and observed behavior, the excerpt or action with its trace ID and step, and a useful counterexample or uncertainty. Count separate cases once. A count from recent or deliberately selected cases describes that sample only. If nothing supports a suspicion, say so.
+Then say which of these it is, in plain words, and offer its next step:
 
-A first example is a lead: bring it to the person before you search for more. Use the host's question input when available to let the customer steer the investigation. In the input itself, name the flow, explain what was requested, quote the relevant change, and say why it might matter. A nearby edit that preserved the meaning can make the distinction clearer. Offer a choice to check a few more cases like this. Use “I want to look into something else” for the option to move on. If the customer chooses it, let them name a topic or offer another direction. Save “flag or allow” decisions for evaluator calibration. Feedback on the question itself leaves the lead open.
+- **Already tracked.** Name the issue and show the recipe line the trace falls under. Then the one thing that follows, if any:
+  - *These traces are not among its examples:* offer to add them as examples.
+  - *It is the same problem in a new shape* the recipe does not describe: offer to add a line to the recipe (`update_issue`, which previews first).
+  - *Two issues describe the same problem:* offer to merge them (`merge_issues`).
+  - *Nothing to add:* say so, and offer the issue's evaluator or the next finding.
+- **New.** Say plainly that Glassray has no issue for it. Offer to create one (`create_issues`): show the short label and the one sentence you would save, with the trace that represents it.
+- **The recipe allows it.** It is not a bug as the rule stands. Say which line allows it and ask: keep the rule, or change it?
+- **Not sure yet.** Say what is missing and offer to read a few more cases, including one where the agent got it right.
+- **Nothing went wrong.** Say so, with how many you read, and offer another slice or to stop.
 
-If the customer wants more evidence, inspect a few other independent cases where the same behavior could occur. Include a case where the agent preserved the relevant detail if one is available. Report how many cases you inspected, which support the lead, and what remains uncertain. If the lead does not hold up, say so. If the customer discards it, move on without creating an issue.
+A code or setup problem (a fixed check that is wrong, a call that failed, an input that never arrived) is a finding like any other and can be an issue. Do not send it elsewhere because no model made the mistake.
 
-## End every reply with a choice
+Creating an issue, changing a recipe, merging and adding examples all change the project: propose, show the preview when the tool gives one, and wait for their yes. If the server lists no tool that adds a trace to an existing issue, say you cannot attach them yet and give the issue and the trace IDs so nothing is lost. Do not create a second issue to hold them, and do not make up another way to add them.
 
-Never end an investigation reply with findings alone. Close it with one question offering two to four next steps that fit what you just found. Use the host's question input when it has one, so the person can pick with one click; otherwise end with a short numbered list. Choose from:
+Once an issue exists, the next step is checking for it automatically: offer `glassray-create-evaluator` with the issue reference, the scope, the trace IDs and a close passing case; `glassray-calibrate-evaluator` follows once a draft is ready.
 
-- **Dig deeper:** read more cases like this one, or a close case where the agent got it right, to see whether the lead holds.
-- **Find the cause:** follow the step back to its inputs, for example to tell whether the data was missing or the agent dropped it.
-- **Check how far it reaches:** whether the same thing happens for other customers, other flows or another model version.
-- **Track it:** add the cases as examples to an issue whose recipe you read and that covers them, or create a new issue when none does (see "Check existing issues before you name one").
-- **Check for it automatically:** build an evaluator for the issue with `glassray-create-evaluator`.
-- **Look into something else:** let the person name a topic, or offer another direction.
+## Find the project and the traces
 
-Put the step you would take first and say in a few words why. Each option says what you would do and what it would tell them, not just a tool name. Ask before anything that writes or spends, as the server rules require.
+Call `list_projects` to see which project this connection works in and why. If the person means another project, confirm it with them, then call `switch_project` with `project_for_chat` and carry its returned `glassray_project_id` on every project tool call in this chat. On an unpinned OAuth connection, also pass the default project's ID for writes and model calls when working in that project. If the tool only offers the old `project` argument, use a connection already scoped to the intended project. A connection pinned by its `X-Glassray-Project-Id` header, or one using an MCP key, cannot switch: say so and stop rather than work in the wrong project. If `list_projects` is not available, name the project you can see and ask the person to confirm it.
 
-## Check existing issues before you name one
+If they named a customer, flow, behavior or trace, start there and skip the menu. Resolve a customer with `list_customers`, then pick IDs with `list_traces` (it takes `flow_id` with a customer or metadata filter). Use `group_traces` for counts; if it times out, narrow the window. A full page means "at least". If a slice is empty, say so before looking elsewhere.
 
-Before you say a finding fits an issue, does not fit one, or needs a new one, read the issue in full with `get_issue`. A title or one-line description says what a problem is called, not where its line is drawn. The `recipe` is that line: what counts as the problem and what does not. Compare the finding with both lists, and look at a few of its accepted and rejected examples when the recipe leaves it unclear. Use `list_issues` to find candidates, and read every candidate that might match before you suggest adding examples or creating a new issue.
+For an open-ended request, shortlist flows with `list_flows` and recent counts, read the expected behavior with `get_flow` (its rules and good and bad examples) and `get_spec`, and find a property worth comparing with `list_attribute_keys` and `group_traces`. Then offer two or three questions the cases could answer, one line each, and recommend one. High volume alone says nothing about quality.
 
-If the recipe already allows the behavior you found, it is not a new bug. Say which part of the recipe allows it, and offer it to the person as a decision instead: keep the rule as it is, or change it. Until you have read the recipe, call the issue a possible match and say you have not checked it.
+## Read the cases
 
-## Turn findings into issues
+Read a few cases, not all of them: stop at the first lead and bring it to the person before you search for more. Use `list_trace_steps` and `get_trace_step`, or `get_trace_download_links` for local files (keep downloads outside repositories, uncommitted, and keep signed URLs private). Do the reasoning in this session.
 
-Let the customer select which findings to turn into Glassray issues. Reuse a matching issue you checked as above. For each new issue they select, call `create_issues` with its representative `trace_id`, a short label, and the supporting evidence. Return the issue reference. When they want an evaluator, hand the reference, scope, evidence IDs and any close passing case to `glassray-create-evaluator`; use `glassray-calibrate-evaluator` once the draft is ready.
+Follow the step from its instructions and inputs to its output. Look for a close case where the agent got it right. A difference between customers or flows can come from different instructions. If what should have happened is unclear, show the evidence and ask. Count each case once; a count from picked cases describes that sample only. Keep the rest of the evidence (other trace IDs, the flow rule's ID, counterexamples) for the issue and the evaluator.
