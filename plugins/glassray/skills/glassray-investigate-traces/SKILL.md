@@ -44,7 +44,7 @@ Before you sort a finding, find candidate issues with `list_issues` and read eac
 Then say which of these it is, in plain words, and offer its next step:
 
 - **Already tracked.** Name the issue and show the recipe line the trace falls under. Then the one thing that follows, if any:
-  - *These traces are not among its examples:* offer to add them as examples.
+  - *These traces are not among its examples:* offer to add them as examples (`add_issue_example`, one call a trace: the issue, the trace, what went wrong in that trace and the quote that shows it).
   - *It is the same problem in a new shape* the recipe does not describe: offer to add a line to the recipe (`update_issue`, which previews first).
   - *Two issues describe the same problem:* offer to merge them (`merge_issues`).
   - *Nothing to add:* say so, and offer the issue's evaluator or the next finding.
@@ -55,7 +55,7 @@ Then say which of these it is, in plain words, and offer its next step:
 
 A code or setup problem (a fixed check that is wrong, a call that failed, an input that never arrived) is a finding like any other and can be an issue. Do not send it elsewhere because no model made the mistake.
 
-Creating an issue, changing a recipe, merging and adding examples all change the project: propose, show the preview when the tool gives one, and wait for their yes. If the server lists no tool that adds a trace to an existing issue, say you cannot attach them yet and give the issue and the trace IDs so nothing is lost. Do not create a second issue to hold them, and do not make up another way to add them. On a connection that lists no write tools (a read-only key), say what you would create or change and that it needs a key with write access.
+Creating an issue, changing a recipe, merging and adding examples all change the project: propose, show the preview when the tool gives one, and wait for their yes. A trace goes onto an issue that exists with `add_issue_example`, never with `create_issues`, which always logs a new issue. Read its reply: when `added` is false the issue already had an example on that trace, and `example_status` says whether that one is accepted; a rejected or unreviewed one is not an example yet, so tell the person and offer what the note says. If the server does not list `add_issue_example`, say you cannot attach them yet and give the issue and the trace IDs so nothing is lost. Do not create a second issue to hold them, and do not make up another way to add them. On a connection that lists no write tools (a read-only key), say what you would create or change and that it needs a key with write access.
 
 Once an issue exists, the next step is checking for it automatically: offer `glassray-create-evaluator` with the issue reference, the scope, the trace IDs and a close passing case; `glassray-calibrate-evaluator` follows once a draft is ready.
 
