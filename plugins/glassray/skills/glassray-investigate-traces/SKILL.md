@@ -67,7 +67,7 @@ Call `list_projects` to see which project this connection works in and why. If t
 
 If they named a customer, flow, behavior or trace, start there. Resolve a customer with `list_customers`, then pick IDs with `list_traces` (it takes `flow_id` with a customer or metadata filter). Use `group_traces` for counts; if it times out, narrow the window. A full page means "at least". If a slice is empty, say so before looking elsewhere.
 
-For an open-ended request, shortlist flows with `list_flows` and recent counts, read the expected behavior with `get_flow` (its rules and good and bad examples) and `get_spec`, and find a property worth comparing with `list_attribute_keys` and `group_traces`. Then ask where to start: two or three questions the cases could answer, one line each, with the one you recommend first. This is the only place a short choice replaces the single next step. High volume alone says nothing about quality.
+For an open-ended request, shortlist flows with `list_flows` and recent counts, read the expected behavior with `get_flow` (its rules and good and bad examples), and find a property worth comparing with `list_attribute_keys` and `group_traces`. Then ask where to start: two or three questions the cases could answer, one line each, with the one you recommend first. This is the only place a short choice replaces the single next step. High volume alone says nothing about quality.
 
 ## Read the cases
 
