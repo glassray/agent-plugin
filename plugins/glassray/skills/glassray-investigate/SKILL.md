@@ -78,7 +78,7 @@ Then say which of these it is, in plain words, and offer its next step. The trac
 **A finding from MCP sessions or signals has no trace, so:**
 
 - **Already tracked:** say whether its signals are linked to the issue (each signal lists its issues). If some are not, offer to link them: `add_issue_signals`, with a `note` saying why they are evidence. Show which signals and the note before their yes; the tool has no preview. If all are linked, say there is nothing to add.
-- **New:** offer to create the issue and link its signals in the same question: "Want me to create an issue for it and link these signals?" `create_issues` takes the label and sentence with no trace.
+- **New:** offer to create the issue and link its signals in the same question: "Want me to create an issue for it and link these signals?" `create_issues` takes the label and sentence with no trace. When nobody sent a signal about it, there is nothing to link: put the MCP session IDs and the tool in the issue's `evidence`, so the cases are not lost.
 - **Never offer `add_issue_example` for it:** that takes a trace.
 - **Evaluators do not run on MCP sessions yet.** Until they do, do not offer one for it: the next step is the fix in the MCP server (a tool's code, its description, a missing tool).
 
