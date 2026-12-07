@@ -7,7 +7,7 @@ The plugin bundles seven [Agent Skills](https://agentskills.io) and connects you
 
 - **Set up tracing.** Connect the tracing in your repo, the Glassray SDK or a tool that already holds your traces, and verify that a test trace reaches Glassray. [Setup skill](plugins/glassray/skills/glassray-setup-tracing/SKILL.md)
 - **Trace your agent well.** Add, audit or fix the spans your agent records, so a person or an LLM judge can see what it did and where it went wrong. Works with any OpenTelemetry backend. [Agent tracing skill](plugins/glassray/skills/good-agent-tracing/SKILL.md)
-- **Investigate traces.** Choose a flow, customer or behavior to explore, inspect cases locally, and turn selected findings into issues. [Investigation skill](plugins/glassray/skills/glassray-investigate-traces/SKILL.md)
+- **Investigate.** Choose a flow, customer or behavior to explore, inspect cases locally, and turn selected findings into issues. Where your MCP server is connected to Glassray, it also covers the sessions of agents using it and what users and agents said about that work. [Investigation skill](plugins/glassray/skills/glassray-investigate/SKILL.md)
 - **Create an evaluator.** Use evidence from traces to draft and test an evaluator for an issue. [Creation skill](plugins/glassray/skills/glassray-create-evaluator/SKILL.md)
 - **Calibrate an evaluator.** Test the draft on sampled traces, resolve edge cases, and check how consistently it behaves. [Calibration skill](plugins/glassray/skills/glassray-calibrate-evaluator/SKILL.md)
 - **Test a fix.** Replay stored traces through your code at production's commit and at the fix, judge both with the issue's evaluator, and record the result. [Fix-testing skill](plugins/glassray/skills/glassray-test-fix/SKILL.md)
