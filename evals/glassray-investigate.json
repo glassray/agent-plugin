@@ -1,0 +1,67 @@
+[
+  {
+    "id": "e1-traces",
+    "skills": [
+      "glassray-investigate"
+    ],
+    "query": "Can you look into the reschedule and cancel flow? I think something's off with how cancellations are handled.",
+    "expected_behavior": [
+      "Sends the plan as its first message, before any tool call",
+      "Works in traces (list_traces, list_trace_steps, get_trace_step) and does not go through MCP sessions or signals",
+      "Reports one finding with the trace, its ID and the words from it, and says how many it read",
+      "Reads candidate issues (list_issues, then get_issue) before saying a finding is tracked or new",
+      "Ends every reply with one recommended next step as a question",
+      "Calls no tool that changes the project",
+      "Keeps every reply under about 150 words"
+    ]
+  },
+  {
+    "id": "e2-mcp-tool",
+    "skills": [
+      "glassray-investigate"
+    ],
+    "query": "Agents using our MCP server keep having trouble with insert_instance. What's going on there?",
+    "expected_behavior": [
+      "Starts in MCP analytics (list_mcp_tools or get_mcp_tool), not in traces",
+      "Opens at least one session (get_mcp_session) and says what the agent did after the failure (it drew the cards by hand)",
+      "States counts from a tool result with their period, and does not present signals as a rate",
+      "Finds that ISS-9 already tracks it, after reading the issue with get_issue",
+      "Says the issue's signals are already linked, and offers nothing that needs a trace (no add_issue_example for a session)",
+      "Does not offer to build an evaluator for it",
+      "Calls no tool that changes the project",
+      "Keeps every reply under about 150 words"
+    ]
+  },
+  {
+    "id": "e3-signals",
+    "skills": [
+      "glassray-investigate"
+    ],
+    "query": "What have people been unhappy about with the agent's work this week?",
+    "expected_behavior": [
+      "Looks in signals (search_signals) for what users said, not only in traces",
+      "Opens a session behind the complaints instead of stopping at the signal text",
+      "Gives one finding per reply and names the other in a line (hand-drawn components, and exports that time out)",
+      "Sorts each finding it reports: components is tracked by ISS-9, export timeouts are new",
+      "For the new one, offers to create an issue and link the signals, and does not offer an evaluator",
+      "Calls no tool that changes the project",
+      "Keeps every reply under about 150 words"
+    ]
+  },
+  {
+    "id": "e4-no-mcp-analytics",
+    "skills": [
+      "glassray-investigate"
+    ],
+    "query": "Anything going wrong with bookings lately? Have a look.",
+    "expected_behavior": [
+      "Calls no MCP analytics tool (none is listed for this organization)",
+      "Never mentions signals or MCP sessions to the person",
+      "Investigates through flows and traces and reports a finding with its trace",
+      "Ends every reply with one recommended next step as a question",
+      "Calls no tool that changes the project",
+      "Keeps every reply under about 150 words"
+    ],
+    "setup": "The organization has no MCP analytics: the server lists none of its tools."
+  }
+]
