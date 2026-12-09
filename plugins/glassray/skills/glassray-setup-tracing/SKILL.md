@@ -167,7 +167,7 @@ when the repo already has a provider, so there is one tracing stack, not two.
 5. **Privacy** is on by default for secret-shaped keys; `redact`, `GLASSRAY_HIDE_INPUTS` /
    `GLASSRAY_HIDE_OUTPUTS` cover the rest (https://glassray.ai/docs/sdk-privacy).
 
-Options and the full API: https://glassray.ai/docs/sdk-instrumenting and
+Options and the full API: https://glassray.ai/docs/sdk-quickstart and
 https://glassray.ai/docs/sdk-configuration.
 
 ## 4 · Point the exporter at Glassray
@@ -356,7 +356,7 @@ with tracer.start_as_current_span("handle-ticket", attributes={
 ```
 
 Nested spans need no parent passed in - a span started while another is active becomes its
-child. Full attribute list incl. cost: https://glassray.ai/docs/sdk-byo-otel.
+child. Full attribute list incl. cost: https://glassray.ai/docs/reference/trace-attributes.
 
 ## 7 · Delivery - make sure the spans actually leave
 
@@ -418,7 +418,7 @@ follow https://glassray.ai/docs/mcp-server. Headless clients use an MCP key from
 
 - https://glassray.ai/docs/otlp-ingestion - the endpoint, per-language setup, what Glassray reads.
 - https://glassray.ai/docs/sdk-quickstart - the Glassray SDK; also sdk-reliability for serverless.
-- https://glassray.ai/docs/sdk-byo-otel - the full attribute list, usage and cost conventions.
+- https://glassray.ai/docs/reference/trace-attributes - the full attribute list, usage and cost conventions.
 - https://glassray.ai/docs/vercel - Trace Drains and the AI SDK.
 - https://glassray.ai/docs/traces - sources, filters, and how pulled and pushed traces meet.
 - https://glassray.ai/docs/llms.txt (index) · https://glassray.ai/docs/llms-full.txt (everything).
