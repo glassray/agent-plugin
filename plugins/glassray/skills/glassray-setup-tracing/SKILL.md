@@ -87,7 +87,11 @@ and what else owns tracing, such as Sentry), then offer three ways, recommend on
    the tool keeps working. Live traces, no history, needs a deploy. Recommend this when the
    tool's spans go through an OTel provider in this repo. If another library owns the global
    provider (Sentry often does in production), only spans that go through the provider you add
-   to reach Glassray: say which ones will.
+   to reach Glassray: say which ones will. Langfuse's SDKs (`LangfuseSpanProcessor`,
+   `@langfuse/langchain`, Python `langfuse`) write no `gen_ai.*` keys; Glassray reads their
+   `langfuse.*` keys instead (model, usage, cost, input/output, trace metadata), so nothing
+   needs re-tagging. Langfuse's `mask` option runs inside its own processor: don't rely on it
+   to redact what the Glassray exporter sends.
 2. **Connect the tool.** No code change: Glassray reads the traces from the tool (§3.2).
    Recent history arrives within minutes, then new traces about every 5 minutes. It depends on
    the tool staying in place and its keys staying valid. Recommend this when the tool is not
@@ -327,8 +331,10 @@ Rules that matter:
   `gen_ai.usage.cached_input_tokens` is counted _inside_ it. Emit one convention per span.
   A known USD cost goes in `glassray.usage.cost` and wins over the estimate.
 - Also recognised, no work needed: `gen_ai.system` (older provider spelling), the AI SDK's
-  `ai.usage.*`, and `customer_id` / `tenantId` / `merchantId` on traces migrating from another
-  tool. `environment` / `deployment.environment.name` are ignored - the key selects the project.
+  `ai.usage.*`, the Langfuse SDKs' `langfuse.observation.*` keys and their trace metadata
+  (`langfuse.trace.metadata.customer_id` reads as `customer_id`), and `customer_id` / `tenantId` /
+  `merchantId` on traces migrating from another tool. `environment` /
+  `deployment.environment.name` are ignored - the key selects the project.
 
 A root span and one LLM span, in Python (the same names in every language):
 
