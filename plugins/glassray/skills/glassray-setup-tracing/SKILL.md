@@ -54,10 +54,9 @@ Content-Type: application/x-protobuf   or   application/json     (gzip accepted)
   gRPC target never connects. Both encodings are first-class; most SDKs default to protobuf,
   the Node `exporter-trace-otlp-http` package sends JSON. Neither needs configuring.
 - **Getting the key:** the user adds an **OpenTelemetry** source under **Settings → Sources**
-  in Glassray; the key is shown once. If you're connected to the Glassray MCP server (§9)
-  with an `mcp:write` key, `connect_otlp_source` creates the source and returns the key
-  once (a retry returns `existing: true` without it). One source per environment - the
-  key decides which project a trace lands in; no attribute does.
+  in Glassray. `connect_otlp_source` can give them the settings link. They copy the key
+  directly to their environment or secret manager. Never ask for it in chat or print it.
+  Use one source per environment. The key determines which project receives a trace.
 
 ## 3 · Find the starting point
 

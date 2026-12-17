@@ -1,6 +1,6 @@
 # Glassray plugin
 
-Set up tracing, investigate traces, create and calibrate custom evaluators, test fixes and write their pull requests from Claude Code or Codex. The plugin connects your agent to Glassray over MCP.
+Set up tracing, investigate traces, create and calibrate custom evaluators, test fixes and write their pull requests from Claude Code, Cursor or Codex. The plugin connects your agent to Glassray over MCP.
 
 ## Installation
 
@@ -21,6 +21,19 @@ codex plugin add glassray@glassray-skills
 ```
 
 Start a new Codex session and sign in to Glassray when prompted. In the desktop app, you can also install **glassray** from **Glassray** in the Plugins directory after adding the marketplace.
+
+### Cursor
+
+Sign in to a Glassray project with traces. For a local install, copy this folder's contents
+to an empty `~/.cursor/plugins/local/glassray/` directory. Check that `plugin.json` sits
+directly inside it. In the command palette run **Developer: Reload Window**. Under **Customize**
+check that Glassray has seven skills and one MCP server. In MCP settings choose **Connect**
+next to Glassray, sign in through the browser and select your project.
+
+Try “List my Glassray projects” and “Show the last two traces in this project.”
+If the plugin is missing, check the folder layout and whether your organization allows
+local plugins. If sign-in fails, reconnect in MCP settings. Send setup questions to
+founders@glassray.ai without keys or trace data.
 
 ## Update
 

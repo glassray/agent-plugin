@@ -64,3 +64,25 @@ jobs:
           if [ -s /tmp/broken-links ]; then
             echo; echo "$(wc -l < /tmp/broken-links) broken link(s) - see FAIL lines above"; exit 1
           fi
+      - name: Check the ChatGPT package
+        run: |
+          python3 scripts/package-chatgpt.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          root = Path("plugins/glassray")
+          plugin = json.loads((root / "plugin.json").read_text())
+          portable = json.loads((root / "mcp.json").read_text())
+          with ZipFile(f"glassray-chatgpt-{plugin['version']}.zip") as archive:
+              assert sorted(archive.namelist()) == ["assets/icon.png", "mcp.json", "plugin.json"]
+              assert archive.read("assets/icon.png") == (root / "assets/icon.png").read_bytes()
+              assert json.loads(archive.read("plugin.json"))["name"] == plugin["name"]
+              mcp = json.loads(archive.read("mcp.json"))
+              auth = mcp["mcpServers"]["glassray"].pop("extensions")["com.openai"]["auth"]
+              assert mcp == portable
+              assert auth["type"] == "oauth" and auth["client"] == {"mode": "dcr"}
+              for field in ("registrationUrl", "authorizationUrl", "tokenUrl"):
+                  assert auth[field].startswith("https://app.glassray.ai/")
+          PY

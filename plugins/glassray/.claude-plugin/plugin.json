@@ -1,6 +1,6 @@
 {
   "name": "glassray",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Set up tracing, investigate traces, create and calibrate Glassray evaluators, test fixes and write their pull requests with your coding agent.",
   "author": {
     "name": "Glassray"
@@ -9,5 +9,5 @@
   "repository": "https://github.com/glassray/agent-plugin",
   "license": "MIT",
   "icon": "./assets/icon.png",
-  "privacyPolicyUrl": "https://www.getvera.ai/privacy-policy"
+  "privacyPolicyUrl": "https://www.glassray.ai/privacy-policy"
 }
