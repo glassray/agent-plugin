@@ -69,3 +69,15 @@ See [AGENTS.md](AGENTS.md) for the layout and the rules a skill here has to foll
 runs the Agent Skills reference validator and checks every link in every skill.
 
 MIT - see [LICENSE](LICENSE).
+
+## Store packages
+
+Cursor uses the full [Glassray plugin](plugins/glassray/README.md#cursor). The ChatGPT
+directory package uses the same MCP server and OAuth configuration. It contains only
+the manifest, server configuration and icon. Coding skills rely on tools outside the
+read-only ChatGPT catalog.
+
+From the repository root, run `python3 scripts/package-chatgpt.py` with Python 3.
+The script writes a versioned ZIP in the current directory and refuses to overwrite
+an existing archive. Keep the ZIP out of Git. Verify the metadata, sign-in and available
+tools in the developer portal before submitting.
