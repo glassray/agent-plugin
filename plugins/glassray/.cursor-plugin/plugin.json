@@ -1,0 +1,15 @@
+{
+  "name": "glassray",
+  "displayName": "Glassray",
+  "version": "0.6.0",
+  "description": "Inspect failed AI agent runs alongside your code. Compare traces, turn recurring failures into evaluators, and test a fix against recorded runs before opening a pull request.",
+  "author": {
+    "name": "Glassray",
+    "email": "founders@glassray.ai"
+  },
+  "homepage": "https://www.glassray.ai",
+  "repository": "https://github.com/glassray/agent-plugin",
+  "license": "MIT",
+  "keywords": ["tracing", "debugging", "evaluators", "opentelemetry", "mcp"],
+  "logo": "assets/icon.png"
+}
