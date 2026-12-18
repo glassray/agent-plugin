@@ -1,0 +1,14 @@
+{
+  "name": "glassray-skills",
+  "owner": {
+    "name": "Glassray",
+    "email": "founders@glassray.ai"
+  },
+  "plugins": [
+    {
+      "name": "glassray",
+      "source": "./plugins/glassray",
+      "category": "Developer Tools"
+    }
+  ]
+}
